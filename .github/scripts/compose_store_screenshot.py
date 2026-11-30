@@ -10,11 +10,9 @@ import zlib
 from dataclasses import dataclass
 from pathlib import Path
 
-# Geometry for the existing 1080x1920 Play canvas and the 1080x2400 device-smoke AVD.
+# Geometry for the existing 1080x1920 Play canvas and the default 1080x2400 device-smoke crop.
 CANVAS_WIDTH = 1080
 CANVAS_HEIGHT = 1920
-CAPTURE_WIDTH = 1080
-CAPTURE_HEIGHT = 2400
 CAPTURE_TOP = 84
 CAPTURE_BOTTOM = 2274
 CONTENT_X = 128
@@ -350,6 +348,9 @@ def compose_store_screenshot(
     template_path: Path,
     play_out: Path,
     fastlane_out: Path,
+    *,
+    capture_top: int = CAPTURE_TOP,
+    capture_bottom: int = CAPTURE_BOTTOM,
 ) -> dict[str, object]:
     template = decode_png(template_path)
     capture = decode_png(capture_path)
@@ -359,17 +360,12 @@ def compose_store_screenshot(
             f"template must be {CANVAS_WIDTH}x{CANVAS_HEIGHT}, "
             f"got {template.width}x{template.height}"
         )
-    if (capture.width, capture.height) != (CAPTURE_WIDTH, CAPTURE_HEIGHT):
-        raise ValueError(
-            f"capture must be {CAPTURE_WIDTH}x{CAPTURE_HEIGHT}, "
-            f"got {capture.width}x{capture.height}"
-        )
 
     output = compose(
         template,
         capture,
-        capture_top=CAPTURE_TOP,
-        capture_bottom=CAPTURE_BOTTOM,
+        capture_top=capture_top,
+        capture_bottom=capture_bottom,
         target_x=CONTENT_X,
         target_y=CONTENT_Y,
         target_width=CONTENT_WIDTH,
@@ -394,6 +390,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--template", type=Path, required=True)
     parser.add_argument("--play-out", type=Path, required=True)
     parser.add_argument("--fastlane-out", type=Path, required=True)
+    parser.add_argument("--capture-top", type=int, default=CAPTURE_TOP)
+    parser.add_argument("--capture-bottom", type=int, default=CAPTURE_BOTTOM)
     return parser.parse_args(argv)
 
 
@@ -404,6 +402,8 @@ def main(argv: list[str] | None = None) -> int:
         args.template,
         args.play_out,
         args.fastlane_out,
+        capture_top=args.capture_top,
+        capture_bottom=args.capture_bottom,
     )
     print(f"capture: {args.capture}")
     print(f"template: {args.template}")
