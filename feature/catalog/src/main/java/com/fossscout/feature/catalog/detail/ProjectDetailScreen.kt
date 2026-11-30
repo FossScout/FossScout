@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.Star as StarOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -31,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.fossscout.core.ui.icons.OutlinedStar
 import com.fossscout.core.ui.theme.FossScoutTheme
 import com.fossscout.feature.catalog.R
 import com.fossscout.feature.catalog.components.LicensePill
@@ -122,7 +122,7 @@ fun ProjectDetailScreen(
                             imageVector = if (isSaved) {
                                 Icons.Filled.Star
                             } else {
-                                Icons.Outlined.StarOutline
+                                OutlinedStar
                             },
                             contentDescription = null,
                         )

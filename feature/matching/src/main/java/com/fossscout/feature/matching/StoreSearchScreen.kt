@@ -26,7 +26,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.Star as StarOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -53,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.fossscout.core.ui.icons.OutlinedStar
 import com.fossscout.core.index.ReproducibilityCheck
 import com.fossscout.core.index.ReproducibilityKey
 import com.fossscout.core.index.SignatureStatus
@@ -557,7 +557,7 @@ private fun SearchGroupCard(
                             imageVector = if (isSaved) {
                                 Icons.Filled.Star
                             } else {
-                                Icons.Outlined.StarOutline
+                                OutlinedStar
                             },
                             contentDescription = stringResource(
                                 if (isSaved) {
