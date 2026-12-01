@@ -1,5 +1,6 @@
 package com.fossscout.app.screenshots
 
+import com.fossscout.app.profile.ProfileFeatures
 import com.fossscout.core.contribution.ContributionContext
 import com.fossscout.core.contribution.ContributionEnvironment
 import com.fossscout.core.contribution.ContributionReportBuilder
@@ -8,9 +9,6 @@ import com.fossscout.core.contribution.ReportErrorClass
 import com.fossscout.core.contribution.ReportKind
 import com.fossscout.core.contribution.ReportOperation
 import com.fossscout.core.index.SignatureStatus
-import com.fossscout.core.index.SnapshotFreshness
-import com.fossscout.core.feature.BuildProfile
-import com.fossscout.core.feature.Capability
 import com.fossscout.core.feature.FeatureCatalog
 import com.fossscout.core.feature.FeatureId
 import com.fossscout.core.feature.FeatureRegistry
@@ -81,7 +79,6 @@ object ScreenshotFixtures {
             categories = listOf("Internet", "Security"),
             lastSeenEpochMillis = TIMESTAMP,
             signatureStatus = SignatureStatus.VERIFIED,
-            snapshotFreshness = SnapshotFreshness.FRESH,
         )
         val coverage = CoverageSnapshot(
             checkedAtEpochMillis = TIMESTAMP,
@@ -220,16 +217,7 @@ object ScreenshotFixtures {
     }
 
     fun settings(): FeatureSettingsUiState {
-        val profile = BuildProfile(
-            name = "playstore",
-            capabilities = setOf(
-                Capability.MANUAL_PACKAGE_SELECTION,
-                Capability.STORE_INDEX_NETWORK,
-                Capability.SHARE_IMPORT_EXPORT,
-                Capability.CUSTOM_STORE_ADAPTERS,
-            ),
-        )
-        val registry = FeatureRegistry(profile, FeatureCatalog.all)
+        val registry = FeatureRegistry(ProfileFeatures.profile, FeatureCatalog.all)
         val states = FeatureCatalog.all.map { registry.state(it.id) }
         val available = states.filter(FeatureState::available)
         val basicItems = available.map { state ->

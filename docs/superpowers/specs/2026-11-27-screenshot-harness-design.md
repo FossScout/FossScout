@@ -92,4 +92,6 @@ F20 correction UI, and F04 store health. Recapture them reproducibly from
   CI emulator capture, which is a scope change and will come back for a decision.
 - Preview fixtures can drift from production state. The previews consume the
   real UI-state classes, so a model change fails compilation rather than
-  silently rendering the wrong data.
+  silently rendering the wrong data. The capture and validation tasks run
+  manually, not in CI, so a renamed preview is caught only when someone runs
+  the exporter (it rejects unreferenced and unexpected captures).

@@ -3,6 +3,8 @@ package com.fossscout.app.screenshots
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import com.fossscout.app.profile.ProfileFeatures
+import com.fossscout.core.feature.Capability
 import com.fossscout.feature.catalog.discover.DiscoverScreen
 import com.fossscout.feature.contribution.ContributionScreen
 import com.fossscout.feature.favourites.CollectionsScreen
@@ -63,7 +65,7 @@ fun MatchExact() {
             modifier = modifier,
             onBack = {},
             onReportWrongMatch = {},
-            showTrustBadges = false,
+            showTrustBadges = Capability.STORE_TRUST_BADGES in ProfileFeatures.profile.capabilities,
         )
     }
 }
