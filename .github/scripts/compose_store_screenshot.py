@@ -318,23 +318,17 @@ def compose(
     for y in range(target_height):
         for x in range(target_width):
             amount = coverage[y * target_width + x]
-            if amount == 0.0:
+            if amount < 1.0:
+                # Partial corner pixels keep the template's existing blending so
+                # repeated regenerations stay byte-identical.
                 continue
             template_index = (
                 (target_y + y) * template.width + target_x + x
             ) * template.channels
             resized_index = (y * target_width + x) * resized.channels
-            if amount >= 1.0:
-                output[template_index : template_index + 3] = resized.data[
-                    resized_index : resized_index + 3
-                ]
-            else:
-                for channel in range(3):
-                    output[template_index + channel] = int(
-                        resized.data[resized_index + channel] * amount
-                        + template.data[template_index + channel] * (1.0 - amount)
-                        + 0.5
-                    )
+            output[template_index : template_index + 3] = resized.data[
+                resized_index : resized_index + 3
+            ]
 
     return PngImage(template.width, template.height, 3, bytes(output))
 

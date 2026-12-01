@@ -123,6 +123,29 @@ class ComposeTests(unittest.TestCase):
         self.assertEqual(output.pixel(4, 16), (0, 255, 0))
 
 
+    def test_recomposing_over_the_previous_output_is_identical(self) -> None:
+        frame = (10, 20, 30)
+        template = solid_image(32, 32, 3, frame)
+        capture = solid_image(20, 30, 3, (0, 255, 0))
+
+        def compose_once(source: compose_module.PngImage) -> compose_module.PngImage:
+            return compose_module.compose(
+                source,
+                capture,
+                capture_top=0,
+                capture_bottom=30,
+                target_x=4,
+                target_y=4,
+                target_width=24,
+                target_height=24,
+                radius=4,
+            )
+
+        first = compose_once(template)
+        second = compose_once(first)
+        self.assertEqual(first, second)
+
+
 class StoreScreenshotGeometryTests(unittest.TestCase):
     def _compose(
         self,
