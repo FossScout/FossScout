@@ -123,5 +123,132 @@ class ComposeTests(unittest.TestCase):
         self.assertEqual(output.pixel(4, 16), (0, 255, 0))
 
 
+    def test_recomposing_over_the_previous_output_is_identical(self) -> None:
+        frame = (10, 20, 30)
+        template = solid_image(32, 32, 3, frame)
+        capture = solid_image(20, 30, 3, (0, 255, 0))
+
+        def compose_once(source: compose_module.PngImage) -> compose_module.PngImage:
+            return compose_module.compose(
+                source,
+                capture,
+                capture_top=0,
+                capture_bottom=30,
+                target_x=4,
+                target_y=4,
+                target_width=24,
+                target_height=24,
+                radius=4,
+            )
+
+        first = compose_once(template)
+        second = compose_once(first)
+        self.assertEqual(first, second)
+
+
+class StoreScreenshotGeometryTests(unittest.TestCase):
+    def _compose(
+        self,
+        capture: compose_module.PngImage,
+        *,
+        capture_top: int | None = None,
+        capture_bottom: int | None = None,
+    ) -> compose_module.PngImage:
+        template = solid_image(
+            compose_module.CANVAS_WIDTH,
+            compose_module.CANVAS_HEIGHT,
+            3,
+            (10, 20, 30),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            capture_path = root / "capture.png"
+            template_path = root / "template.png"
+            play_out = root / "play.png"
+            fastlane_out = root / "fastlane.png"
+            compose_module.encode_png(capture_path, capture)
+            compose_module.encode_png(template_path, template)
+            kwargs = {}
+            if capture_top is not None:
+                kwargs["capture_top"] = capture_top
+            if capture_bottom is not None:
+                kwargs["capture_bottom"] = capture_bottom
+            compose_module.compose_store_screenshot(
+                capture_path,
+                template_path,
+                play_out,
+                fastlane_out,
+                **kwargs,
+            )
+            return compose_module.decode_png(play_out)
+
+    def test_defaults_crop_the_emulator_capture(self) -> None:
+        capture = solid_image(1080, 2400, 3, (0, 255, 0))
+        pixels = bytearray(capture.data)
+        for y in range(84):
+            start = y * 1080 * 3
+            pixels[start : start + 1080 * 3] = bytes((255, 0, 0)) * 1080
+        output = self._compose(
+            compose_module.PngImage(1080, 2400, 3, bytes(pixels)),
+        )
+        self.assertEqual((output.width, output.height), (1080, 1920))
+        self.assertEqual(
+            output.pixel(compose_module.CONTENT_X + 400, compose_module.CONTENT_Y + 10),
+            (0, 255, 0),
+        )
+
+    def test_full_height_capture_keeps_the_top_rows(self) -> None:
+        capture = solid_image(1079, 2339, 3, (0, 255, 0))
+        pixels = bytearray(capture.data)
+        for y in range(84):
+            start = y * 1079 * 3
+            pixels[start : start + 1079 * 3] = bytes((255, 0, 0)) * 1079
+        output = self._compose(
+            compose_module.PngImage(1079, 2339, 3, bytes(pixels)),
+            capture_top=0,
+            capture_bottom=2339,
+        )
+        self.assertEqual((output.width, output.height), (1080, 1920))
+        self.assertEqual(
+            output.pixel(compose_module.CONTENT_X + 400, compose_module.CONTENT_Y + 10),
+            (255, 0, 0),
+        )
+
+    def test_short_capture_composes_to_the_play_canvas(self) -> None:
+        output = self._compose(
+            solid_image(1079, 60, 3, (0, 255, 0)),
+            capture_top=0,
+            capture_bottom=60,
+        )
+        self.assertEqual((output.width, output.height), (1080, 1920))
+
+    def test_crop_outside_the_capture_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            self._compose(
+                solid_image(1079, 100, 3, (0, 255, 0)),
+                capture_top=0,
+                capture_bottom=101,
+            )
+
+    def test_parse_args_defaults_to_the_emulator_crop(self) -> None:
+        argv = ["--capture", "c.png", "--template", "t.png", "--play-out", "p.png", "--fastlane-out", "f.png"]
+        args = compose_module.parse_args(argv)
+        self.assertEqual(args.capture_top, 84)
+        self.assertEqual(args.capture_bottom, 2274)
+
+    def test_parse_args_accepts_custom_crop(self) -> None:
+        argv = [
+            "--capture", "c.png",
+            "--template", "t.png",
+            "--play-out", "p.png",
+            "--fastlane-out", "f.png",
+            "--capture-top", "0",
+            "--capture-bottom", "2339",
+        ]
+        args = compose_module.parse_args(argv)
+        self.assertEqual(args.capture_top, 0)
+        self.assertEqual(args.capture_bottom, 2339)
+
+
 if __name__ == "__main__":
     unittest.main()

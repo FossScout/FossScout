@@ -69,15 +69,24 @@ images are:
 | `07-contribution-preview.png` | `21-contribution-preview.png` |
 | `08-settings.png` | `22-settings-basic.png` |
 
-Seven screenshots contain sample data from the headless capture harness. The
-Stores screenshot uses the fresh-install emulator state from the main-branch
-run. Recapture the rest after a UI change, and replace them with real-device
-screenshots when a device is available.
+Seven screenshots contain sample data from the committed headless capture
+harness in `app/src/screenshotTest/`. The Stores screenshot uses the
+fresh-install emulator state from the main-branch run. Recapture the harness
+images after a UI change (see
+[`SCREENSHOT_CHECKLIST.md`](../../SCREENSHOT_CHECKLIST.md)), and replace them
+with real-device screenshots when a device is available.
 
-> **Release warning (2026-11-25):** The seven headless-derived screenshots
-> predate F21 trust badges, the saved-star icons, F20 corrections, and F04
-> store health. They must be recaptured before the Play listing is uploaded.
-> Only the Stores screenshot is refreshed by the current workflow.
+The harness-backed images and their fastlane copies are regenerated with:
+
+```bash
+LD_PRELOAD=/lib/libgcompat.so.0 ./gradlew :app:updatePlaystoreDebugScreenshotTest
+python3 .github/scripts/update_play_screenshots.py
+```
+
+`update_play_screenshots.py` copies each capture into `screenshots/` and
+composes it onto the matching Play canvas with
+[`compose_store_screenshot.py`](../../.github/scripts/compose_store_screenshot.py);
+do not edit the images by hand.
 
 The Stores graphic is generated from a `main`-branch Device Smoke Test run.
 Dispatch the workflow from `main` with `publish_store_screenshot` enabled,
