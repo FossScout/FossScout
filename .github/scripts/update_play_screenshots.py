@@ -5,14 +5,15 @@ from __future__ import annotations
 
 import argparse
 import shutil
-import struct
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from compose_store_screenshot import compose_store_screenshot
+from compose_store_screenshot import compose_store_screenshot, decode_png
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+CAPTURE_WIDTH = 1079
 
 
 @dataclass(frozen=True)
@@ -80,32 +81,58 @@ def match_reference(reference_dir: Path, preview: str) -> Path:
     return matches[0]
 
 
-def png_height(path: Path) -> int:
-    header = path.read_bytes()[:24]
-    return struct.unpack(">I", header[20:24])[0]
-
-
 def run(
     reference_dir: Path,
     *,
     root: Path = REPO_ROOT,
     compose=compose_store_screenshot,
 ) -> None:
-    for capture in CAPTURES:
-        source = match_reference(reference_dir, capture.preview)
-        tracked = root / capture.tracked
-        tracked.parent.mkdir(parents=True, exist_ok=True)
-        if tracked.resolve() != source.resolve():
-            shutil.copyfile(source, tracked)
-        compose(
-            tracked,
-            root / capture.play,
-            root / capture.play,
-            root / capture.fastlane,
-            capture_top=0,
-            capture_bottom=png_height(tracked),
+    sources = [match_reference(reference_dir, capture.preview) for capture in CAPTURES]
+    orphans = sorted(set(reference_dir.rglob("*.png")) - set(sources))
+    if orphans:
+        raise SystemExit(
+            "reference captures not used by the export: "
+            + ", ".join(str(path) for path in orphans)
         )
-        print(f"{capture.preview}: {capture.tracked} + {capture.play}")
+
+    with tempfile.TemporaryDirectory() as directory:
+        staging = Path(directory)
+        staged: list[tuple[Path, Path, Path]] = []
+        for capture, source in zip(CAPTURES, sources):
+            try:
+                image = decode_png(source)
+            except Exception as error:
+                raise SystemExit(f"{source} is not a readable PNG: {error}") from error
+            if image.width != CAPTURE_WIDTH:
+                raise SystemExit(
+                    f"{source} is {image.width}px wide, expected {CAPTURE_WIDTH}"
+                )
+            staged_capture = staging / capture.tracked
+            staged_capture.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, staged_capture)
+            staged_play = staging / capture.play
+            staged_fastlane = staging / capture.fastlane
+            staged_play.parent.mkdir(parents=True, exist_ok=True)
+            staged_fastlane.parent.mkdir(parents=True, exist_ok=True)
+            compose(
+                staged_capture,
+                root / capture.play,
+                staged_play,
+                staged_fastlane,
+                capture_top=0,
+                capture_bottom=image.height,
+            )
+            staged.append((staged_capture, staged_play, staged_fastlane))
+
+        for capture, (staged_capture, staged_play, staged_fastlane) in zip(CAPTURES, staged):
+            for staged_path, target in (
+                (staged_capture, root / capture.tracked),
+                (staged_play, root / capture.play),
+                (staged_fastlane, root / capture.fastlane),
+            ):
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(staged_path, target)
+            print(f"{capture.preview}: {capture.tracked} + {capture.play} + {capture.fastlane}")
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
