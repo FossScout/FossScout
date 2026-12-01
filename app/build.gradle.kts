@@ -152,7 +152,3 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
-
-androidComponents {
-    onVariants { println("DEBUG_VARIANT=" + it.name) }
-}
