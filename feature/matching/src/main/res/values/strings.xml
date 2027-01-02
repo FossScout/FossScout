@@ -95,6 +95,8 @@
     <string name="match_coverage_reason_stale">Stale data</string>
     <string name="match_coverage_reason_missing_payload">Cached index missing</string>
     <string name="match_coverage_reason_read_error">Index could not be read</string>
+    <string name="match_coverage_refresh">Refresh affected stores (%1$d)</string>
+    <string name="match_coverage_refreshing">Refreshing stores…</string>
 
     <string name="match_alternatives_title">Different apps that might help</string>
     <string name="match_alternatives_body">These are functional alternatives, not the same app. They are shown only because no exact or fork match exists.</string>

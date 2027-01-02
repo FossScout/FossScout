@@ -6,7 +6,7 @@ import com.fossscout.core.store.StoreHealth
 import com.fossscout.core.store.StoreHealthStatus
 import java.util.Locale
 
-internal fun syncHealth(
+fun syncHealth(
     previous: StoreHealth,
     state: SyncState,
     snapshot: StoreSnapshot?,

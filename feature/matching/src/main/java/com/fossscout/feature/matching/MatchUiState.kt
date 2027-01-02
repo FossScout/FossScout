@@ -51,6 +51,7 @@ data class MatchUiState(
     val reproducibility: Map<ReproducibilityKey, ReproducibilityCheck> = emptyMap(),
     val checkingReproducibility: Set<ReproducibilityKey> = emptySet(),
     val reproducibilityErrors: Set<ReproducibilityKey> = emptySet(),
+    val isRefreshingCoverage: Boolean = false,
 ) {
     /** Suggestions the user hid during this screen session. */
     val visibleAlternatives: List<AlternativeSuggestion>

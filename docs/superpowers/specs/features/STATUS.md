@@ -179,7 +179,7 @@ Real-device F21 smoke checks and the privacy-policy deployment remain pending.
 | F03 | Alternative suggestions | **Done** | Alternatives only when no L1/L2 exists, always labelled as a different app, with category/tag/description reasons, enabled-store and coverage awareness, relevance ranking, a cap of five, and session-only hide/undo. Side-by-side comparison (R7 MAY) is deferred. | S05 |
 | F04 | Store registry and adapters | **Done** | Pure-Kotlin store/adapter contracts, verified built-in F-Droid and IzzyOnDroid descriptors, versioned registry persistence, custom-store CRUD, link-only fallback, HTTP opt-in, descriptor export, shared-descriptor import with preview/confirmation, Stores UI, real cached-index adapter, post-sync usability, and current health details (last successful sync, item count, sync duration, and error) exist. Live device/emulator sync remains outstanding. | S02, S03 |
 | F05 | Index sync and offline cache | **Done** | Signed F-Droid v2 sync, signer/hash/size verification, HTTPS policy, ETag/diff reuse, streaming parse, atomic snapshot replacement, cancellation safety, freshness/last-sync state, and bounded storage with a real integer setting. Live network and device/UI verification remain outstanding. | S03 |
-| F06 | Coverage and confidence | **Done** | Per-store coverage snapshot with checked/stale/failed/skipped reasons, 24-hour freshness, explicit incomplete results, a checked-vs-required summary, and label-first confidence. “Not found” is blocked by any enabled non-disabled store that was not checked. Shared-report coverage (R4) is included in S11 contribution payloads; targeted refresh (R5) remains deferred. | S05, S11 |
+| F06 | Coverage and confidence | **Done** | Per-store coverage snapshot with checked/stale/failed/skipped reasons, 24-hour freshness, explicit incomplete results, a checked-vs-required summary, and label-first confidence. “Not found” is blocked by any enabled non-disabled store that was not checked. Shared-report coverage (R4) is included in S11 contribution payloads; targeted refresh (R5) is implemented from the match coverage card for gaps that a store sync can fix. | S05, S11 |
 | F07 | Replacement guidance | **Done** | Pure-JVM assessment compares package, signer, version code, and installer. UI shows update/replace/alternative/no-update/cannot-verify, installed and candidate versions, installer, data-loss/uninstall/system/other-store/cross-store/work-profile/disabled warnings, and requires explicit confirmation for `REPLACE`. Missing signer/version metadata fails closed. There is no install, uninstall, or delete path. Reminder/watchlist (R7 MAY) remains deferred. | S08 |
 | F08 | Companion store handoff | **Done** | Explicit package queries detect F-Droid, Droid-ify, and Neo Store without broad Play visibility. The selected enabled client opens `market://details?id=<package>` with an explicit package; one canonical `fdroidrepos://` descriptor drives add, QR, combined copy, URL copy, and fingerprint copy. Preferred client per app persists locally; missing/disabled clients get install and browser fallbacks. Other-store deep links (R6 MAY) remain deferred. Real intent/package-visibility checks are device-pending. | S08 |
 | F09 | Standalone store client | **Deferred** | Excluded from both v1 profiles. Requires F05, F14, and `DIRECT_APK_INSTALL`. | S12 |
@@ -486,9 +486,10 @@ has no attached device; the CI emulator baseline is current.
 - Alternative hide/undo is session-only and is not persisted. Matching catalogs
   are projected from cached snapshots and cached in memory (bounded to four
   payloads); no network request is made during matching.
-- F02-R8 pinned source, F06-R5 targeted refresh, and F03-R7 comparison are not
-  implemented. F02-R7 report-wrong-match and F06-R4 shared-report coverage are
-  covered by the S11 contribution flow.
+- F02-R8 pinned source and F03-R7 comparison are not implemented. F02-R7
+  report-wrong-match and F06-R4 shared-report coverage are covered by the S11
+  contribution flow; F06-R5 targeted refresh is implemented on the match
+  coverage card.
 - F07-R7 reminder/watchlist and F08-R6 other-store deep links are not
   implemented. F07's signature-lineage/key-rotation, split-APK, and ABI/SDK
   compatibility checks remain post-v1. F08's last-handoff history is not
