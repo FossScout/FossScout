@@ -126,8 +126,24 @@ data class CoverageSnapshot(
     val gapCount: Int
         get() = required.count { it.status != CoverageStatus.CHECKED }
 
+    val refreshableGaps: List<StoreCoverage>
+        get() = stores.filter {
+            it.requiredForConclusiveResult &&
+                it.status != CoverageStatus.CHECKED &&
+                it.reason in REFRESHABLE_REASONS
+        }
+
     val contributing: List<StoreCoverage>
         get() = stores.filter(StoreCoverage::contributesCatalogResults)
+
+    companion object {
+        private val REFRESHABLE_REASONS = setOf(
+            CoverageReason.NEVER_SYNCED,
+            CoverageReason.STALE_DATA,
+            CoverageReason.MISSING_PAYLOAD,
+            CoverageReason.READ_ERROR,
+        )
+    }
 }
 
 /** Evidence attached to an exact, fork, or functional match. */
