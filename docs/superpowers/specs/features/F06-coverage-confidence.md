@@ -43,7 +43,7 @@ as the same produces false confidence and bad replacement advice.
 | F06-R2 | MUST | “Not found” is shown only when all enabled, supported stores were checked with fresh-enough data. | A stale/offline/unsupported store changes the message to “incomplete”. |
 | F06-R3 | MUST | Each skipped store has a reason. | UI shows disabled, unsupported, offline, stale, or error. |
 | F06-R4 | SHOULD | Coverage is included in exported/shared reports. | Recipients can see the same gaps. |
-| F06-R5 | SHOULD | The user can refresh only the stores that affected a result. | Refresh action targets those stores. |
+| F06-R5 | SHOULD | The user can refresh only the stores that affected a result. | **Implemented:** the match coverage card offers a targeted refresh for refreshable gaps. |
 | F06-R6 | MAY | A confidence score combines match level and coverage. | Score is explainable, not a black box. |
 
 ## 6. Data

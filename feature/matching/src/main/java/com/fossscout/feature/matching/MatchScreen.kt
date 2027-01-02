@@ -105,6 +105,8 @@ fun MatchScreen(
     onComparePermissions: ((PermissionComparison) -> Unit)? = null,
     showTrustBadges: Boolean = true,
     onCheckReproducibility: ((MatchCandidate) -> Unit)? = null,
+    onRefreshStores: (() -> Unit)? = null,
+    isRefreshingCoverage: Boolean = false,
 ) {
     var selectedBadge by remember { mutableStateOf<TrustBadge?>(null) }
     val installedApp = state.installedApp
@@ -343,7 +345,11 @@ fun MatchScreen(
                     }
                     if (showCoverage) {
                         item(key = "coverage") {
-                            CoverageCard(coverage = decision.coverage)
+                            CoverageCard(
+                                coverage = decision.coverage,
+                                onRefreshStores = onRefreshStores,
+                                isRefreshingCoverage = isRefreshingCoverage,
+                            )
                         }
                     }
                 }
@@ -1177,7 +1183,11 @@ private fun OtherMatchesCard(
 }
 
 @Composable
-private fun CoverageCard(coverage: CoverageSnapshot) {
+private fun CoverageCard(
+    coverage: CoverageSnapshot,
+    onRefreshStores: (() -> Unit)?,
+    isRefreshingCoverage: Boolean,
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -1224,6 +1234,32 @@ private fun CoverageCard(coverage: CoverageSnapshot) {
             Spacer(modifier = Modifier.height(8.dp))
             coverage.stores.forEach { store ->
                 CoverageRow(store)
+            }
+            if (onRefreshStores != null && coverage.refreshableGaps.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = onRefreshStores,
+                    enabled = !isRefreshingCoverage,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (isRefreshingCoverage) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    Text(
+                        stringResource(
+                            if (isRefreshingCoverage) {
+                                R.string.match_coverage_refreshing
+                            } else {
+                                R.string.match_coverage_refresh
+                            },
+                            coverage.refreshableGaps.size,
+                        ),
+                    )
+                }
             }
         }
     }
