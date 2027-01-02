@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -99,9 +100,11 @@ import com.fossscout.feature.stores.StoreEditor
 import com.fossscout.feature.stores.StoreExportRequest
 import com.fossscout.feature.stores.StoresScreen
 import com.fossscout.feature.stores.StoresViewModel
+import com.fossscout.feature.stores.syncHealth
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -637,6 +640,45 @@ fun FossScoutApp(
                                 } else {
                                     null
                                 },
+                                refreshStores = { storeIds ->
+                                    for (storeId in storeIds) {
+                                        val descriptor = container.storeRegistryRepository
+                                            .entries
+                                            .first()
+                                            .firstOrNull { it.descriptor.id == storeId }
+                                            ?.descriptor
+                                            ?: continue
+                                        try {
+                                            val startedAtNanos = System.nanoTime()
+                                            val result = container.indexSyncRepository.sync(
+                                                descriptor,
+                                            )
+                                            val elapsedMillis =
+                                                (System.nanoTime() - startedAtNanos) /
+                                                    1_000_000L
+                                            val health = syncHealth(
+                                                previous = descriptor.health,
+                                                state = result.job.state,
+                                                snapshot = result.snapshot,
+                                                error = result.job.error?.kind?.name
+                                                    ?: result.job.state.name,
+                                                latencyMillis = elapsedMillis,
+                                            )
+                                            runCatching {
+                                                container.storeRegistryRepository
+                                                    .updateHealth(storeId, health)
+                                            }
+                                        } catch (cancellation: CancellationException) {
+                                            throw cancellation
+                                        } catch (throwable: Throwable) {
+                                            Log.e(
+                                                "FossScoutApp",
+                                                "Failed to refresh store ${storeId.value}",
+                                                throwable,
+                                            )
+                                        }
+                                    }
+                                },
                             )
                         }
                     },
@@ -805,6 +847,8 @@ fun FossScoutApp(
                             } else {
                                 null
                             },
+                            onRefreshStores = matchingViewModel::refreshAffectedStores,
+                            isRefreshingCoverage = matchingState.isRefreshingCoverage,
                         )
                     }
                 } else {
