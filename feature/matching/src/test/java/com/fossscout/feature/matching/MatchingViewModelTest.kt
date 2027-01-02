@@ -30,6 +30,7 @@ import com.fossscout.core.store.StoreAvailability
 import com.fossscout.core.store.StoreDescriptor
 import com.fossscout.core.store.StoreEntry
 import com.fossscout.core.store.StoreMode
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -388,7 +389,7 @@ class MatchingViewModelTest {
         val viewModel = viewModel(
             initialApp = app,
             storeEntries = flowOf(listOf(entry("fdroid"))),
-            snapshots = mapOf("fdroid" to snapshot("fdroid")),
+            snapshots = flowOf(mapOf("fdroid" to snapshot("fdroid"))),
             reproducibilityChecker = checker,
         )
         advanceUntilIdle()
@@ -411,10 +412,116 @@ class MatchingViewModelTest {
         assertFalse(key in viewModel.uiState.value.checkingReproducibility)
     }
 
+    @Test
+    fun `refresh syncs only affected stores and re-matches`() = runTest(dispatcher) {
+        val snapshots = MutableStateFlow<Map<String, StoreSnapshot>>(emptyMap())
+        val refreshIds = mutableListOf<StoreId>()
+        val viewModel = viewModel(
+            storeEntries = flowOf(listOf(entry("store-1"), entry("store-2", enabled = false))),
+            snapshots = snapshots,
+            initialApp = app,
+            refreshStores = { ids ->
+                refreshIds += ids
+                snapshots.value = mapOf("store-1" to snapshot("store-1"))
+            },
+        )
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.decision!!.coverage.complete)
+
+        viewModel.refreshAffectedStores()
+        advanceUntilIdle()
+
+        assertEquals(listOf(StoreId("store-1")), refreshIds)
+        assertTrue(viewModel.uiState.value.decision!!.coverage.complete)
+        assertFalse(viewModel.uiState.value.isRefreshingCoverage)
+    }
+
+    @Test
+    fun `refresh failure still re-runs match`() = runTest(dispatcher) {
+        val viewModel = viewModel(
+            storeEntries = flowOf(listOf(entry("store-1"), entry("store-2", enabled = false))),
+            snapshots = flowOf(emptyMap()),
+            initialApp = app,
+            refreshStores = { error("sync failed") },
+        )
+        advanceUntilIdle()
+
+        viewModel.refreshAffectedStores()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertNotNull(state.decision)
+        assertFalse(state.isRefreshingCoverage)
+    }
+
+    @Test
+    fun `refresh does nothing when coverage has no refreshable gaps`() = runTest(dispatcher) {
+        var refreshCalls = 0
+        val viewModel = viewModel(
+            initialApp = app,
+            refreshStores = { refreshCalls += 1 },
+        )
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.decision!!.coverage.complete)
+
+        viewModel.refreshAffectedStores()
+        advanceUntilIdle()
+
+        assertEquals(0, refreshCalls)
+    }
+
+    @Test
+    fun `refresh does nothing without a refresher`() = runTest(dispatcher) {
+        val viewModel = viewModel(
+            storeEntries = flowOf(listOf(entry("store-1"), entry("store-2", enabled = false))),
+            snapshots = flowOf(emptyMap()),
+            initialApp = app,
+        )
+        advanceUntilIdle()
+        val before = viewModel.uiState.value.decision
+
+        viewModel.refreshAffectedStores()
+        advanceUntilIdle()
+
+        assertEquals(before, viewModel.uiState.value.decision)
+        assertFalse(viewModel.uiState.value.isRefreshingCoverage)
+    }
+
+    @Test
+    fun `refresh skips re-match when another match supersedes it`() = runTest(dispatcher) {
+        val snapshots = MutableStateFlow<Map<String, StoreSnapshot>>(emptyMap())
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val viewModel = viewModel(
+            storeEntries = flowOf(listOf(entry("store-1"))),
+            snapshots = snapshots,
+            initialApp = app,
+            refreshStores = {
+                started.complete(Unit)
+                release.await()
+                snapshots.value = mapOf("store-1" to snapshot("store-1"))
+            },
+        )
+        advanceUntilIdle()
+
+        viewModel.refreshAffectedStores()
+        started.await()
+        viewModel.matchApp(app)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isRefreshingCoverage)
+
+        release.complete(Unit)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.decision!!.coverage.complete)
+        assertFalse(state.isRefreshingCoverage)
+    }
+
     private fun viewModel(
         source: FakeSource = FakeSource(listOf(app)),
         storeEntries: Flow<List<StoreEntry>> = flowOf(listOf(entry())),
-        snapshots: Map<String, StoreSnapshot> = mapOf("store-1" to snapshot()),
+        snapshots: Flow<Map<String, StoreSnapshot>> = flowOf(mapOf("store-1" to snapshot())),
         initialQuery: String? = null,
         initialApp: InstalledApp? = null,
         includeAlternatives: Boolean = true,
@@ -423,10 +530,11 @@ class MatchingViewModelTest {
         removeCorrection: (suspend (AppKey) -> Unit)? = null,
         trackerScanSource: TrackerScanSource? = null,
         reproducibilityChecker: ReproducibilityChecker? = null,
+        refreshStores: (suspend (List<StoreId>) -> Unit)? = null,
     ): MatchingViewModel = MatchingViewModel(
         repository = MatchingRepository(
             storeEntries = storeEntries,
-            snapshots = flowOf(snapshots),
+            snapshots = snapshots,
             catalog = FakeCatalog(),
             now = { NOW },
             freshnessWindowMillis = FRESHNESS,
@@ -440,15 +548,17 @@ class MatchingViewModelTest {
         removeCorrection = removeCorrection,
         trackerScanSource = trackerScanSource,
         reproducibilityChecker = reproducibilityChecker,
+        refreshStores = refreshStores,
     )
 
-    private fun entry(id: String = "store-1") = StoreEntry(
+    private fun entry(id: String = "store-1", enabled: Boolean = true) = StoreEntry(
         descriptor = StoreDescriptor(
             id = StoreId(id),
             name = "Store 1",
             homepage = "https://store.example",
             adapterType = AdapterType.FDROID_V2,
             indexUrl = "https://store.example/repo",
+            enabled = enabled,
         ),
         availability = StoreAvailability(StoreMode.MATCHABLE),
     )

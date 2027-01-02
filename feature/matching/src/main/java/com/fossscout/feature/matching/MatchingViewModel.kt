@@ -44,6 +44,7 @@ class MatchingViewModel(
     private val removeCorrection: (suspend (AppKey) -> Unit)? = null,
     private val trackerScanSource: TrackerScanSource? = null,
     private val reproducibilityChecker: ReproducibilityChecker? = null,
+    private val refreshStores: (suspend (List<StoreId>) -> Unit)? = null,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(MatchUiState())
     val uiState: StateFlow<MatchUiState> = _uiState.asStateFlow()
@@ -304,6 +305,32 @@ class MatchingViewModel(
 
     fun dismissCorrection() {
         _uiState.update { it.copy(correctionEditor = null) }
+    }
+
+    fun refreshAffectedStores() {
+        val refresher = refreshStores ?: return
+        val decision = _uiState.value.decision ?: return
+        val gaps = decision.coverage.refreshableGaps
+        if (gaps.isEmpty() || _uiState.value.isRefreshingCoverage) return
+        _uiState.update { it.copy(isRefreshingCoverage = true) }
+        val storeIds = gaps.map { StoreId(it.storeId) }
+        val generation = matchGeneration
+        viewModelScope.launch {
+            try {
+                try {
+                    refresher(storeIds)
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (throwable: Throwable) {
+                    Log.e(TAG, "Refreshing affected stores failed", throwable)
+                }
+                if (generation == matchGeneration) {
+                    refreshAfterCorrection()
+                }
+            } finally {
+                _uiState.update { it.copy(isRefreshingCoverage = false) }
+            }
+        }
     }
 
     fun dismissError() {
